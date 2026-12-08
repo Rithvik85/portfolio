@@ -1096,10 +1096,8 @@
               Bengaluru</span></li>
         </ul>
       </div>
-      <form id="f" action="https://formsubmit.co/manishagarwal8541@gmail.com" method="POST" novalidate>
-        <input type="hidden" name="_subject" value="Portfolio: Project enquiry">
-        <input type="hidden" name="_template" value="table">
-        <input type="hidden" name="_captcha" value="false">
+      <form id="f" name="contact" method="POST" data-netlify="true" netlify-honeypot="_honey" novalidate>
+        <input type="hidden" name="form-name" value="contact">
         <div class="hp-field" aria-hidden="true">
           <label>Leave empty<input id="hp_trap" name="_honey" tabindex="-1" autocomplete="off"></label>
         </div>
@@ -1252,24 +1250,25 @@
         return;
       }
       const n = rn.val, em = re.val, sub = rs.val, m = rm.val;
-      if (location.protocol === 'file:') {
-        showMailFallback(out, 'Direct sending requires running on a web server (http://localhost or live URL), not file://.', 'Send via email app', sub, m + '\n\nFrom: ' + n + '\nReply to: ' + em);
+      const isLocal = location.protocol === 'file:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+      if (isLocal) {
+        showMailFallback(out, 'Validation passed! Direct form submission runs via Netlify Forms once deployed to Netlify (local preview has no mail server).', 'Send via email app', sub, m + '\n\nFrom: ' + n + '\nReply to: ' + em);
         return;
       }
       btn.disabled = true; out.textContent = 'Sending…';
       try {
-        const r = await fetch('https://formsubmit.co/ajax/' + TO, {
+        const body = new URLSearchParams({ 'form-name': 'contact', name: n, email: em, subject: sub, message: m }).toString();
+        const r = await fetch('/', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-          body: JSON.stringify({ name: n, email: em, _replyto: em, _subject: 'Portfolio: ' + sub, _template: 'table', _captcha: 'false', message: m })
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body
         });
-        const d = await r.json().catch(() => ({}));
-        if (!r.ok || (d.success !== true && d.success !== 'true')) {
-          out.textContent = d.message || 'Could not send right now. Please try again or email ' + TO + ' directly.';
+        if (!r.ok) {
+          out.textContent = 'Could not send right now. Please try again or email ' + TO + ' directly.';
           return;
         }
         try { sessionStorage.setItem('pf_sub', String(Date.now())) } catch (e) { }
-        out.textContent = 'Thanks ' + n + ', your message was sent directly to ' + TO + '.';
+        out.textContent = 'Thanks ' + n + ', your enquiry was submitted! I will reply soon.';
         e.target.reset();
         ['n', 'e', 's', 'm'].forEach(id => { $('#' + id).classList.remove('invalid'); $('#' + id).removeAttribute('aria-invalid'); $(errMap[id]).textContent = '' });
       }
